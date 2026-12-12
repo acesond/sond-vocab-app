@@ -16,3 +16,12 @@
 - 단어·예문 원어민 발음 듣기(천천히 0.75x), 예문 이어 듣기
 - 따라쓰기 캔버스, 내 문장 첨삭, 사진으로 확인
 - 진도는 브라우저 localStorage에 저장
+
+## 발음(음성) 안내
+- 1차: 기기 내장 음성(Web Speech API, 무료·라이선스 제한 없음)
+- 2차(영어 단어만): 사전 오디오 — Wiktionary / Wikimedia Commons, CC BY-SA
+- 둘 다 안 되면 화면 아래에 안내 표시(외부 TTS 서비스는 사용하지 않습니다)
+
+## 호스팅
+- 현재: GitHub Pages (`acesond.github.io/sond-vocab-app`)
+- 대안: 같은 폴더를 Cloudflare Pages에 연결하면 `*.pages.dev` 주소로 무료 이전 가능(이전 시 책 속 QR 주소도 함께 바꿔야 합니다)
