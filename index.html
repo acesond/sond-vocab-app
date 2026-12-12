@@ -1982,7 +1982,8 @@ function sample3Key(tab){
 }
 function sample3Pack(key){ return (typeof SAMPLE3 !== "undefined" && SAMPLE3) ? SAMPLE3[key] : null; }
 
-function renderSample3(key, day){
+/* lock: QR에 &day=N 이 붙어 그날만 보러 온 경우 — DAY 1~3 이동·본편 링크 없이 그날만 보여 준다 */
+function renderSample3(key, day, lock){
   const box = document.getElementById("dayView");
   const pack = sample3Pack(key);
   if(!box || !pack) return;
@@ -1993,6 +1994,7 @@ function renderSample3(key, day){
   day = Math.max(1, Math.min(n, parseInt(day, 10) || 1));
   const w = words[day - 1] || {};
   const th = pack.theme || {};
+  const locked = !!lock;
 
   document.body.classList.add("qr-day", "s3");
   box.hidden = false;
@@ -2063,7 +2065,7 @@ function renderSample3(key, day){
     : '<button class="dv-pill" data-koall="' + allList + '" data-rate="1">🔊 이어 듣기</button>'
       + '<button class="dv-pill" data-koall="' + allList + '" data-rate="0.75">🐢 천천히</button>';
 
-  const nav = words.map(function(x, k){
+  const nav = locked ? "" : words.map(function(x, k){
     return '<button class="dv-day ' + ((k + 1) === day ? "on" : "") + '" data-s3nav="' + (k + 1) + '">'
       + '<b>DAY ' + (k + 1) + '</b>' + escAttr(x.word) + '</button>';
   }).join("");
@@ -2072,7 +2074,7 @@ function renderSample3(key, day){
     + '<div class="dv-head"><span class="dv-sample-tag">3일 맛보기 · ' + (eng ? "초1 영어" : "초1 국어") + '</span>'
     + '<span class="dv-week">' + escAttr(th.theme || "") + ' · ' + pad3(day) + '/' + pad3(n) + '</span></div>'
     + '<section class="dv-card dv-hero">' + hero + '</section>'
-    + '<div class="dv-days">' + nav + '</div>'
+    + (locked ? "" : '<div class="dv-days">' + nav + '</div>')
     + '<section class="dv-card dv-sec">'
     + '<div class="dv-sechead"><h3>오늘의 예문 ' + exs.length + '</h3>'
     + '<span class="hint">' + (eng ? "품사별 뜻과 쓰임을 함께 봐요" : "쓰임과 상황을 함께 봐요") + '</span>'
@@ -2081,7 +2083,7 @@ function renderSample3(key, day){
     + '<p class="dv-foot">말씨앗 생각노트 · 3일 맛보기 ' + (eng ? "초1 영어" : "초1 국어")
     + ' · DAY ' + pad3(day) + ' / ' + pad3(n) + '</p>'
     + '<p class="dv-foot dv-credit">Audio: 기기 내장 음성(Web Speech API) · Wiktionary (CC BY-SA)</p>'
-    + '<p class="dv-foot"><a href="#" id="s3exit" style="color:#2C5344;font-weight:800;text-decoration:none">본편 앱으로 가기 →</a></p>'
+    + (locked ? "" : '<p class="dv-foot"><a href="#" id="s3exit" style="color:#2C5344;font-weight:800;text-decoration:none">본편 앱으로 가기 →</a></p>')
     + '</div>';
 
   bindSayButtons(box);
@@ -2089,8 +2091,9 @@ function renderSample3(key, day){
   box.querySelectorAll("[data-s3nav]").forEach(function(b){
     b.addEventListener("click", function(){
       const d = parseInt(b.dataset.s3nav, 10);
-      try{ history.replaceState(null, "", "?tab=" + key + "&day=" + d); }catch(e){}
-      renderSample3(key, d);
+      /* DAY 목록이 보이는 화면(?day 없이 연 경우)은 이동해도 그대로 목록 화면을 유지한다 */
+      try{ history.replaceState(null, "", "?tab=" + key); }catch(e){}
+      renderSample3(key, d, false);
       try{ window.scrollTo({ top: 0, behavior: "smooth" }); }catch(e){ window.scrollTo(0, 0); }
     });
   });
@@ -2110,9 +2113,9 @@ function exitSampleMode(){
   render();
 }
 
-function enterSampleMode(key, day){
+function enterSampleMode(key, day, lock){
   if(!sample3Pack(key)) return false;
-  renderSample3(key, day || 1);
+  renderSample3(key, day || 1, lock);
   try{ window.scrollTo(0, 0); }catch(e){}
   return true;
 }
@@ -2120,7 +2123,14 @@ function enterSampleMode(key, day){
 function handleDeepLink(){
   const p = new URLSearchParams(location.search);
   const s3 = sample3Key(p.get("tab") || p.get("subj") || p.get("subject") || p.get("s3"));
-  if(s3){ enterSampleMode(s3, parseInt(p.get("day") || "1", 10)); return; }
+  if(s3){
+    /* QR에 &day=N 이 있으면 그날만 고정(locked), 없으면 DAY 1~3을 골라 보는 화면 */
+    const dRaw = p.get("day");
+    const dNum = parseInt(dRaw || "", 10);
+    const dayLocked = (dRaw !== null && dNum >= 1);
+    enterSampleMode(s3, dayLocked ? dNum : 1, dayLocked);
+    return;
+  }
   let tab = p.get("tab") || p.get("subj") || p.get("subject");
   let grade = p.get("grade");
   if(grade && /^\d+$/.test(grade)) grade = "g" + grade;
