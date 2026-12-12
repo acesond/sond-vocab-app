@@ -1,0 +1,18 @@
+# 말씨앗 생각노트 · QR 학습 웹앱
+
+「말씨앗 생각노트」 초1 국어·영어 365일판 책의 QR이 여는 학습 웹앱입니다. 단일 HTML 파일(`index.html`)로 동작합니다.
+
+## 바로 열어 보기
+- 초1 국어 DAY 1 — https://acesond.github.io/sond-vocab-app/?tab=vocab&grade=g1&week=1
+- 초1 영어 DAY 1 — https://acesond.github.io/sond-vocab-app/?tab=eng&grade=g1&week=1
+- 하루(DAY) 지정 — `?subj=kor&grade=1&day=1`, `?subj=eng&grade=1&day=1`
+
+## QR 링크 규칙
+- 책의 QR: `?tab=<vocab|eng>&grade=<g1~g6>&week=<주차>` (365일판은 5일이 한 주차=테마)
+- `day=<1~365>`를 붙이면 그날이 든 주차를 열고 해당 카드로 이동합니다.
+
+## 기능
+- 영어 단어 IPA·음절·강세, 예문 5문장의 강세·한글 발음·뜻
+- 단어·예문 원어민 발음 듣기(천천히 0.75x), 예문 이어 듣기
+- 따라쓰기 캔버스, 내 문장 첨삭, 사진으로 확인
+- 진도는 브라우저 localStorage에 저장
