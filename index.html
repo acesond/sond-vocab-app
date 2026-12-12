@@ -1101,7 +1101,7 @@ function ttsSay(text, rate, btn, fail){
   const s = synthAPI();
   if(!s || ttsBlocked) return false;
   let started = false, ended = false, failed = false;
-  try{ s.cancel(); }catch(e){}
+  try{ if(s.speaking || s.pending) s.cancel(); }catch(e){}
   const onFail = ()=>{
     if(failed || started) return;
     failed = true;
@@ -1131,7 +1131,7 @@ function ttsSayAll(list, rate, btn, fail){
   sayGen++;
   const gen = sayGen;
   let started = false, failed = false, idx = 0;
-  try{ s.cancel(); }catch(e){}
+  try{ if(s.speaking || s.pending) s.cancel(); }catch(e){}
   const onFail = ()=>{
     if(failed) return;
     failed = true;
