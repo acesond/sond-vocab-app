@@ -345,6 +345,7 @@ body.qr-day .app-head .wrap{padding-top:10px;padding-bottom:9px}
 .dv-chk.on small{color:var(--ink2)}
 .dv-done{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--mint-soft);border:1px dashed #BFE3D6;color:#1F6B57;font-size:12.5px;font-weight:800;text-align:center}
 .dv-foot{margin:18px 0 0;text-align:center;font-size:10.5px;color:var(--mute);line-height:1.7}
+.dv-credit{margin:3px 0 0;font-size:9.2px;letter-spacing:.1px;opacity:.9}
 </style>
 </head>
 <body>
@@ -1106,7 +1107,7 @@ function pronPanelHTML(){
 /* ── 음성 재생: 안드로이드 Chrome/WebView에서도 소리가 나도록 ──
    ① getVoices()가 처음엔 []여도 VOICE 없이 speechSynthesis.speak()를 무조건 시도
    ② voiceschanged 로 늦게 도착한 음성 반영
-   ③ 시작하지 않으면(무음 실패) 온라인 오디오로 폴백, 그것도 안 되면 안내 토스트
+   ③ 시작하지 않으면(무음 실패) 영어 단어는 사전 오디오(Wiktionary)로 폴백, 그것도 안 되면 안내 토스트
    ④ 모든 재생은 클릭 핸들러 안에서 동기적으로 시작(사용자 제스처 유지) */
 let VOICE = null, voiceTried = false, voicesHooked = false;
 let ttsSilentFails = 0, ttsBlocked = false, sayGen = 0, sayFailTimer = 0;
@@ -1235,24 +1236,8 @@ function ttsSayAll(list, rate, btn, fail){
   setTimeout(()=>{ if(!started && !failed) onFail(); }, 1800);
   return true;
 }
-/* 온라인 오디오 폴백: 구글 번역 TTS(파라미터 전체 지정) */
-function googleTTS(text, rate, ok, bad){
-  let settled = false;
-  const done = ()=>{ if(settled) return; settled = true; if(ok) ok(); };
-  const err  = ()=>{ if(settled) return; settled = true; if(bad) bad(); };
-  try{
-    const q = encodeURIComponent(text);
-    const url = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&total=1&idx=0&textlen="
-              + String(text).length + "&q=" + q;
-    const a = new Audio(url);
-    a.playbackRate = sayRate(rate);
-    a.onended = done;
-    a.onerror = err;
-    const p = a.play();
-    if(p && p.catch) p.catch(()=>err());
-  }catch(e){ err(); }
-}
-/* 온라인 오디오 폴백: 단어는 사전 오디오 우선 */
+/* 온라인 오디오 폴백: 영어 단어는 사전 오디오(Wiktionary/Wikimedia Commons, CC BY-SA)만 사용한다.
+   비공식 구글 번역 TTS(translate_tts)는 약관·상업 이용 문제로 쓰지 않는다. */
 function onlineSay(text, rate, btn, ok, bad){
   const t = cleanSay(text);
   if(!t){ if(bad) bad(); return; }
@@ -1270,18 +1255,17 @@ function onlineSay(text, rate, btn, ok, bad){
       if(p && p.catch) p.catch(()=>err());
     }catch(e){ err(); }
   };
-  const toGoogle = ()=> googleTTS(t, rate, done, err);
   if(oneWord && typeof fetch === "function"){
     try{
       fetch("https://api.dictionaryapi.dev/api/v2/entries/en/" + encodeURIComponent(t))
         .then(r=> r.ok ? r.json() : null)
         .then(j=>{
           const ph = (j && j[0] && (j[0].phonetics||[]).find(x=>x.audio));
-          if(ph && ph.audio) playSrc(ph.audio); else toGoogle();
+          if(ph && ph.audio) playSrc(ph.audio); else err();
         })
-        .catch(()=>toGoogle());
-    }catch(e){ toGoogle(); }
-  }else toGoogle();
+        .catch(()=>err());
+    }catch(e){ err(); }
+  }else err();
 }
 function onlineSayAll(list, rate, btn){
   let i = 0, fails = 0;
@@ -1329,7 +1313,7 @@ function sayFail(){
     }catch(e){ return; }
   }
   try{
-    el.textContent = "소리가 나지 않아요. 폰의 무음·미디어 음량을 확인하고, 앱 안에서 열었다면 오른쪽 위 ⋮ → ‘브라우저로 열기’로 다시 열어 보세요.";
+    el.textContent = "기기 음성이 지원되지 않는 환경이에요. 오른쪽 위 ⋮ → ‘브라우저로 열기’로 열어 보세요.";
     el.classList.add("show");
     clearTimeout(sayFailTimer);
     sayFailTimer = setTimeout(()=>{ try{ el.classList.remove("show"); }catch(e){} }, 7000);
@@ -1721,7 +1705,7 @@ function bindKoButtons(root){
   });
 }
 
-/* ── 국어 낱말·예문 읽어 주기 (ko-KR 음성 → 온라인 폴백 → 안내 토스트) ── */
+/* ── 국어 낱말·예문 읽어 주기 (기기 ko-KR 음성 → 안내 토스트) ── */
 let KO_VOICE = null, koBlocked = false, koHooked = false;
 function pickKoVoice(){
   const s = synthAPI();
@@ -1743,27 +1727,13 @@ function hookKoVoices(){
   if(!KO_VOICE) KO_VOICE = pickKoVoice();
 }
 function koOnline(text, rate, btn, then){
-  const t = cleanSay(text);
-  const end = () => { markPlaying(btn, false); if(then) then(); };
-  if(!t){ end(); return; }
-  try{
-    const url = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ko&total=1&idx=0&textlen="
-              + String(t).length + "&q=" + encodeURIComponent(t);
-    const a = new Audio(url);
-    a.playbackRate = sayRate(rate);
-    a.onended = end;
-    a.onerror = () => { markPlaying(btn, false); sayFail(); };
-    const p = a.play();
-    if(p && p.catch) p.catch(() => { markPlaying(btn, false); sayFail(); });
-  }catch(e){ markPlaying(btn, false); sayFail(); }
+  /* 국어 음성은 기기 내장 TTS만 쓴다(온라인 대체 없음). 안 되면 안내 토스트만 띄운다. */
+  markPlaying(btn, false);
+  sayFail();
 }
 function koOnlineAll(list, rate, btn){
-  let i = 0, fails = 0;
-  const next = () => {
-    if(i >= list.length){ markPlaying(btn, false); if(fails >= list.length) sayFail(); return; }
-    koOnline(list[i++], rate, btn, next);
-  };
-  next();
+  markPlaying(btn, false);
+  sayFail();
 }
 function speakKo(text, rate, btn){
   const t = cleanSay(text);
@@ -1951,6 +1921,7 @@ function renderDay(day){
     + exRows + '</section>'
     + chkHtml
     + '<p class="dv-foot">이 화면은 오늘 하루(DAY ' + pad3(day) + ')만 담았어요 · 말씨앗 생각노트 365</p>'
+    + '<p class="dv-foot dv-credit">Audio: Wiktionary · Wikimedia Commons (CC BY-SA)</p>'
     + '</div>';
 
   bindSayButtons(box);
