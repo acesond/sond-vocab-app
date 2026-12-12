@@ -620,6 +620,7 @@ function switchStage(k){
   save();
   renderStageTabs();
   applyStageText();
+  buildSky();
   render();
   if(!document.getElementById("panel-report").hidden) renderReport();
 }
@@ -1110,7 +1111,7 @@ function renderCards(){
     <div class="theme" style="--brand-soft:${light};--brand-deep:${deep}">
       <div class="top">
         <span class="num" style="background:${light};color:${deep}">${wk.week}주차</span>
-        <span class="emoji">${wk.emoji}</span>
+        <span class="emoji">${wk.emoji || (isEng() ? "🔤" : "📘")}</span>
         <h2>${wk.theme}</h2>
         <span class="mini">이번 주 <b id="weekMini">${done}/${(wk.words||[]).length||3}</b></span>
       </div>
@@ -1124,7 +1125,7 @@ function renderCards(){
     const exHtml = eng ? exList(w) : w.examples.map(e=>`<li>${e}</li>`).join("");
     return `
     <article class="card" data-key="${key}" style="--accent:${light};--accent-deep:${deep};--chipbg:${light};--chipfg:${deep}">
-      <span class="step">STEP ${i+1} / 3</span>
+      <span class="step">STEP ${i+1} / ${(wk.words||[]).length||3}</span>
       <h3>${w.word}${eng && w.ipa ? `<small class="ph">/${w.ipa}/</small>` : (eng && w.phonetic ? `<small class="ph">[${w.phonetic}]</small>` : "")}</h3>
       ${eng ? accentHTML(w) + sayButtons(w) : ""}
       <div class="chips"><span class="chip">${w.pos}</span><span class="chip">${w.word.length}글자</span></div>
